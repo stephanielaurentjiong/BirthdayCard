@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>You've Got Mail!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100dvh;
+            height: 100vh;
+            background: linear-gradient(135deg, #2d9b8e 0%, #1a6b61 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .envelope-wrapper {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .envelope-wrapper img {
+            object-fit: contain;
+            image-rendering: pixelated;
+            display: block;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .envelope-wrapper .frame-1 {
+            width: 350px;
+            height: 350px;
+        }
+
+        .envelope-wrapper .frame-2 {
+            width: 350px;
+            height: 350px;
+            display: none;
+        }
+
+        .envelope-wrapper .frame-3,
+        .envelope-wrapper .frame-4,
+        .envelope-wrapper .frame-5,
+        .envelope-wrapper .frame-6 {
+            width: 350px;
+            height: 350px;
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-2 .frame-1 {
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-2 .frame-2 {
+            display: block;
+        }
+
+        .envelope-wrapper.show-frame-3 .frame-1,
+        .envelope-wrapper.show-frame-3 .frame-2 {
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-3 .frame-3 {
+            display: block;
+        }
+
+        .envelope-wrapper.show-frame-4 .frame-1,
+        .envelope-wrapper.show-frame-4 .frame-2,
+        .envelope-wrapper.show-frame-4 .frame-3 {
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-4 .frame-4 {
+            display: block;
+        }
+
+        .envelope-wrapper.show-frame-5 .frame-1,
+        .envelope-wrapper.show-frame-5 .frame-2,
+        .envelope-wrapper.show-frame-5 .frame-3,
+        .envelope-wrapper.show-frame-5 .frame-4 {
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-5 .frame-5 {
+            display: block;
+        }
+
+        .envelope-wrapper.show-frame-6 .frame-1,
+        .envelope-wrapper.show-frame-6 .frame-2,
+        .envelope-wrapper.show-frame-6 .frame-3,
+        .envelope-wrapper.show-frame-6 .frame-4,
+        .envelope-wrapper.show-frame-6 .frame-5 {
+            display: none;
+        }
+
+        .envelope-wrapper.show-frame-6 .frame-6 {
+            display: block;
+        }
+
+        /* Gentle floating animation on the wrapper */
+        .envelope-wrapper {
+            animation: envelopeFloat 2s ease-in-out infinite;
+        }
+
+        @keyframes envelopeFloat {
+            0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+            50% { transform: translate(-50%, -50%) translateY(-8px); }
+        }
+
+        /* Tap hint text */
+        .tap-hint {
+            position: absolute;
+            left: 50%;
+            bottom: 22%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            font-weight: normal;
+            letter-spacing: 1px;
+            text-shadow: 1px 2px 0px rgba(0, 0, 0, 0.15);
+            animation: pulse 2s ease-in-out infinite;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+
+        .tap-hint.hidden {
+            animation: none;
+            opacity: 0 !important;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* Paper emerging from envelope */
+        .paper {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0.2);
+            width: 250px;
+            height: auto;
+            image-rendering: pixelated;
+            opacity: 0;
+            z-index: 12;
+            pointer-events: none;
+            transition: transform 1.2s ease-out, opacity 1.2s ease-out, filter 1s ease;
+        }
+
+        .paper.dimmed {
+            filter: brightness(0.45);
+        }
+
+        .paper.show {
+            transform: translate(-50%, -50%) scale(1.5);
+            opacity: 1;
+        }
+
+        /* Dark overlay behind paper/text */
+        .dim-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            z-index: 15;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        .dim-overlay.active {
+            opacity: 1;
+        }
+
+        /* Typing message on the paper */
+        .letter-text {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 25;
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 18px;
+            font-weight: 300;
+            text-align: center;
+            line-height: 1.8;
+            letter-spacing: 0.5px;
+            text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.15);
+            white-space: pre-line;
+            width: 320px;
+            max-width: 320px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .letter-text.visible {
+            opacity: 1;
+        }
+
+        .letter-text .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background: white;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+            animation: blink 0.6s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Fade to black for transition */
+        .fade-to-black {
+            position: absolute;
+            inset: 0;
+            background: black;
+            opacity: 0;
+            z-index: 3000;
+            pointer-events: none;
+            transition: opacity 1.5s ease;
+        }
+
+        .fade-to-black.active {
+            opacity: 1;
+        }
+
+        @media screen and (max-width: 900px) and (orientation: landscape) {
+            .envelope-wrapper img {
+                width: 200px;
+            }
+
+            .tap-hint {
+                bottom: 10%;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="envelope-wrapper" id="envelope">
+            <img class="frame-1" src="assets/envelop-assets/close1.png" alt="Envelope" draggable="false">
+            <img class="frame-2" src="assets/envelop-assets/close2.png" alt="Envelope" draggable="false">
+            <img class="frame-3" src="assets/envelop-assets/open1.png" alt="Envelope open" draggable="false">
+            <img class="frame-4" src="assets/envelop-assets/open2.png" alt="Envelope open" draggable="false">
+            <img class="frame-5" src="assets/envelop-assets/open3.png" alt="Envelope open" draggable="false">
+            <img class="frame-6" src="assets/envelop-assets/open4.png" alt="Envelope open" draggable="false">
+        </div>
+
+        <img class="paper" id="paper" src="assets/envelop-assets/paper.png" alt="Letter" draggable="false">
+
+        <div class="dim-overlay" id="dimOverlay"></div>
+
+        <div class="letter-text" id="letterText"></div>
+
+        <div class="tap-hint">tap the envelope</div>
+
+        <div class="fade-to-black" id="fadeToBlack"></div>
+    </div>
+
+    <script>
+        const envelope = document.getElementById('envelope');
+        let animInterval = null;
+        let opened = false;
+        let audioCtx = null;
+
+        // Paper flip sound — short burst of filtered noise with frequency sweep
+        function playPaperFlipSound() {
+            if (!audioCtx) return;
+            try {
+                var t = audioCtx.currentTime;
+                var dur = 0.35;
+                var len = Math.floor(audioCtx.sampleRate * dur);
+                var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                var ch = buf.getChannelData(0);
+                for (var j = 0; j < len; j++) {
+                    ch[j] = (Math.random() * 2 - 1) * (1 - j / len);
+                }
+                var src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                var bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(3000, t);
+                bp.frequency.exponentialRampToValueAtTime(800, t + dur);
+                bp.Q.value = 0.8;
+                var g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.25, t);
+                g.gain.exponentialRampToValueAtTime(0.01, t + dur);
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(audioCtx.destination);
+                src.start(t);
+                src.stop(t + dur);
+            } catch(e) { console.log('flip sound error', e); }
+        }
+
+        // Pencil writing sound — continuous scratchy noise
+        var pencilNoiseSource = null;
+        var pencilGainNode = null;
+
+        function startPencilSound() {
+            if (!audioCtx) return;
+            try {
+                var len = Math.floor(audioCtx.sampleRate * 0.5);
+                var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                var ch = buf.getChannelData(0);
+                for (var j = 0; j < len; j++) {
+                    var amp = 0.5 + 0.5 * Math.sin(j / len * Math.PI * 12);
+                    ch[j] = (Math.random() * 2 - 1) * amp;
+                }
+                pencilNoiseSource = audioCtx.createBufferSource();
+                pencilNoiseSource.buffer = buf;
+                pencilNoiseSource.loop = true;
+                var bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.value = 4500;
+                bp.Q.value = 1.2;
+                var hp = audioCtx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.value = 2000;
+                pencilGainNode = audioCtx.createGain();
+                pencilGainNode.gain.value = 0.08;
+                pencilNoiseSource.connect(bp);
+                bp.connect(hp);
+                hp.connect(pencilGainNode);
+                pencilGainNode.connect(audioCtx.destination);
+                pencilNoiseSource.start();
+            } catch(e) { console.log('pencil sound error', e); }
+        }
+
+        function stopPencilSound() {
+            try {
+                if (pencilGainNode && audioCtx) {
+                    pencilGainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    setTimeout(function() {
+                        if (pencilNoiseSource) {
+                            pencilNoiseSource.stop();
+                            pencilNoiseSource = null;
+                        }
+                    }, 350);
+                }
+            } catch(e) { console.log('stop pencil error', e); }
+        }
+
+        // Rapidly toggle between close1 and close2 frames
+        function startFrameAnimation() {
+            animInterval = setInterval(() => {
+                envelope.classList.toggle('show-frame-2');
+            }, 500);
+        }
+
+        function stopFrameAnimation() {
+            if (animInterval) {
+                clearInterval(animInterval);
+                animInterval = null;
+            }
+        }
+
+        // Start the animation on page load
+        startFrameAnimation();
+
+        // Handle envelope click — play sequence: close1 → close2 → open1
+        // Uses same 500ms rhythm as the idle animation
+        envelope.addEventListener('click', function() {
+            if (opened) return;
+            opened = true;
+
+            // Unlock audio on user gesture
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioCtx.resume().then(function() {
+                playPaperFlipSound();
+            });
+
+            // Stop the idle toggling
+            stopFrameAnimation();
+
+            // Hide hint text
+            document.querySelector('.tap-hint').classList.add('hidden');
+
+            // Check which frame is currently showing
+            var onClose2 = envelope.classList.contains('show-frame-2');
+
+            // If on close2, wait 500ms to switch to close1 (same rhythm)
+            // If already on close1, start sequence immediately
+            var delay = onClose2 ? 500 : 0;
+
+            // Step 1: show close1
+            setTimeout(() => {
+                envelope.classList.remove('show-frame-2');
+                envelope.classList.remove('show-frame-3');
+            }, delay);
+
+            // Step 2: after 500ms show close2
+            setTimeout(() => {
+                envelope.classList.add('show-frame-2');
+            }, delay + 500);
+
+            // Step 3: show open1
+            setTimeout(() => {
+                envelope.classList.remove('show-frame-2');
+                envelope.classList.add('show-frame-3');
+            }, delay + 1000);
+
+            // Step 4: show open2
+            setTimeout(() => {
+                envelope.classList.remove('show-frame-3');
+                envelope.classList.add('show-frame-4');
+            }, delay + 1100);
+
+            // Step 5: show open3
+            setTimeout(() => {
+                envelope.classList.remove('show-frame-4');
+                envelope.classList.add('show-frame-5');
+            }, delay + 1200);
+
+            // Step 6: show open4
+            setTimeout(() => {
+                envelope.classList.remove('show-frame-5');
+                envelope.classList.add('show-frame-6');
+            }, delay + 1500);
+
+            // After open4: paper zooms out from center
+            setTimeout(() => {
+                document.getElementById('paper').classList.add('show');
+            }, delay + 1800);
+
+            // After paper is fully shown: darken background and paper
+            setTimeout(() => {
+                document.getElementById('dimOverlay').classList.add('active');
+                document.getElementById('paper').classList.add('dimmed');
+            }, delay + 3200);
+
+            // Start typing text after dim settles
+            setTimeout(() => {
+                startTyping();
+            }, delay + 4200);
+        });
+
+        // Typewriter effect
+        function startTyping() {
+            var message = "Happy Birthday!\n\nWishing you a day filled with\nlove, laughter, and all the\nsweet things in life.\n\nHere's to another amazing year!";
+            var letterText = document.getElementById('letterText');
+            letterText.classList.add('visible');
+            startPencilSound();
+
+            var i = 0;
+            var cursor = document.createElement('span');
+            cursor.className = 'cursor';
+
+            function typeChar() {
+                if (i < message.length) {
+                    // Remove cursor, add character, re-add cursor
+                    if (cursor.parentNode) cursor.remove();
+                    letterText.textContent = message.substring(0, i + 1);
+                    letterText.appendChild(cursor);
+                    i++;
+                    var charDelay = message[i - 1] === '\n' ? 200 : 60;
+                    setTimeout(typeChar, charDelay);
+                } else {
+                    // Typing done — stop pencil sound, then fade to black
+                    stopPencilSound();
+
+                    setTimeout(() => {
+                        document.getElementById('fadeToBlack').classList.add('active');
+                    }, 3500);
+                }
+            }
+
+            typeChar();
+        }
+    </script>
+</body>
+</html>

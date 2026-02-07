@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Stack the Birthday Cake</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2d9b8e 0%, #1a6b61 100%);
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .game-container {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .instruction {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            font-weight: normal;
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            z-index: 10;
+            white-space: nowrap;
+            text-shadow: 1px 2px 0px rgba(0, 0, 0, 0.15);
+            letter-spacing: 1px;
+        }
+
+        .plate {
+            position: absolute;
+            width: 380px;
+            height: 180px;
+            left: 50%;
+            top: 57%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            animation: plateFall 3s forwards, plateZoom 1s ease-in-out 3s forwards;
+            animation-play-state: paused;
+        }
+
+        .plate.animate {
+            animation-play-state: running;
+        }
+
+        /* Tap to start prompt */
+        .tap-start {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.5s ease;
+        }
+
+        .tap-start.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+
+        .tap-start-text {
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 28px;
+            font-weight: normal;
+            letter-spacing: 2px;
+            text-shadow: 2px 3px 0px rgba(0, 0, 0, 0.15);
+        }
+
+        .tap-start-hint {
+            color: rgba(255, 255, 255, 0.6);
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            font-weight: normal;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes bounceIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes plateFall {
+            0% {
+                top: -20%;
+                transform: translate(-50%, -50%);
+                animation-timing-function: linear;
+            }
+            80% {
+                top: 10%;
+                transform: translate(-50%, -50%);
+                animation-timing-function: ease-in;
+            }
+            100% {
+                top: 57%;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        @keyframes plateZoom {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .plate img {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        .cake-piece {
+            position: absolute;
+            cursor: grab;
+            transition: transform 0.3s ease;
+            z-index: 5;
+        }
+
+        .cake-piece:active {
+            cursor: grabbing;
+            z-index: 100;
+        }
+
+        .cake-piece.placed {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .cake-piece img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            image-rendering: pixelated;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* Initial positions for cake pieces */
+        .purple-base {
+            width: 310px;
+            height: 160px;
+            left: 18%;
+            bottom: 18%;
+        }
+
+        .cream-layer {
+            width: 290px;
+            height: 160px;
+            right: 18%;
+            top: 29%;
+        }
+
+        .sprinkle-layer {
+            width: 320px;
+            height: 150px;
+            right: 16%;
+            bottom: 18%;
+        }
+
+        .blueberry {
+            width: 120px;
+            height: 120px;
+            left: 21%;
+            top: 29%;
+        }
+
+        /* Fade to black overlay */
+        .fade-to-black {
+            position: absolute;
+            inset: 0;
+            background: black;
+            opacity: 0;
+            z-index: 3000;
+            pointer-events: none;
+            transition: opacity 2s ease;
+        }
+
+        .fade-to-black.active {
+            opacity: 1;
+        }
+
+        /* Stacking zone */
+        .stack-zone {
+            position: absolute;
+            width: 300px;
+            height: 400px;
+            left: 50%;
+            top: 57%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        /* ==============================================
+           Landscape phones — iPhone 13 (844 x 390)
+           and iPhone 13 Pro Max (926 x 428)
+           ============================================== */
+        @media (orientation: landscape) and (max-height: 450px) {
+            .instruction {
+                top: max(5px, env(safe-area-inset-top));
+                font-size: 14px;
+                padding: 4px 14px;
+                border-radius: 8px;
+            }
+
+            .plate {
+                width: 215px;
+                height: 86px;
+            }
+
+            .stack-zone {
+                width: 215px;
+                height: 90%;
+            }
+
+            .purple-base {
+                width: 220px;
+                height: 115px;
+                left: max(12%, env(safe-area-inset-left));
+                bottom: 10%;
+            }
+
+            .cream-layer {
+                width: 200px;
+                height: 115px;
+                right: max(12%, env(safe-area-inset-right));
+                top: 12%;
+            }
+
+            .sprinkle-layer {
+                width: 230px;
+                height: 105px;
+                right: max(12%, env(safe-area-inset-right));
+                bottom: 10%;
+            }
+
+            .blueberry {
+                width: 85px;
+                height: 85px;
+                left: max(12%, env(safe-area-inset-left));
+                top: 12%;
+            }
+
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Tap to start prompt (centered where the plate will land) -->
+        <div class="tap-start" id="tapStart">
+            
+            <div class="tap-start-text">Let's Build a Cake!</div>
+            <div class="tap-start-hint">tap to start</div>
+        </div>
+
+        <div class="instruction" id="instruction" style="opacity: 0;">Drag the cake layers to stack them on the plate!</div>
+
+        <div class="plate">
+            <img src="assets/cake-assets/plate.png" alt="Plate" draggable="false">
+        </div>
+        <div class="stack-zone" id="stackZone"></div>
+
+        <!-- Cake pieces with pixel art icons -->
+        <div class="cake-piece purple-base" id="layer1" data-order="1">
+            <img src="assets/cake-assets/purple-bse.png" alt="Purple base layer" draggable="false">
+        </div>
+
+        <div class="cake-piece cream-layer" id="layer2" data-order="2">
+            <img src="assets/cake-assets/cream-layer.png" alt="Cream layer" draggable="false">
+        </div>
+
+        <div class="cake-piece sprinkle-layer" id="layer3" data-order="3">
+            <img src="assets/cake-assets/sprinkle-layer.png" alt="Sprinkle layer" draggable="false">
+        </div>
+
+        <div class="cake-piece blueberry" id="layer4" data-order="4">
+            <img src="assets/cake-assets/blueberry.png" alt="Blueberry" draggable="false">
+        </div>
+
+        <div class="fade-to-black" id="fadeToBlack"></div>
+    </div>
+
+    <script>
+        // Audio context — unlocked on start tap
+        let audioCtx;
+
+        // Bubble pop sound — like a fish blowing a bubble that pops
+        function playBlobSound() {
+            if (!audioCtx) return;
+            const t = audioCtx.currentTime;
+
+            // Main bubble: sine that rises then drops quickly
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(150, t);
+            osc1.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+            osc1.frequency.exponentialRampToValueAtTime(200, t + 0.15);
+            gain1.gain.setValueAtTime(0.35, t);
+            gain1.gain.linearRampToValueAtTime(0.4, t + 0.05);
+            gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+            osc1.start(t);
+            osc1.stop(t + 0.2);
+
+            // Pop: short noise burst for the bubble bursting
+            const bufferSize = audioCtx.sampleRate * 0.04;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 3);
+            }
+            const noise = audioCtx.createBufferSource();
+            const noiseGain = audioCtx.createGain();
+            const noiseFilter = audioCtx.createBiquadFilter();
+            noise.buffer = noiseBuffer;
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noiseFilter.type = 'bandpass';
+            noiseFilter.frequency.value = 2000;
+            noiseFilter.Q.value = 1.5;
+            noiseGain.gain.setValueAtTime(0.15, t + 0.07);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
+            noise.start(t + 0.07);
+            noise.stop(t + 0.15);
+
+            // Tiny second bubble for a "bloop" tail
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(200, t + 0.12);
+            osc2.frequency.exponentialRampToValueAtTime(500, t + 0.18);
+            osc2.frequency.exponentialRampToValueAtTime(180, t + 0.25);
+            gain2.gain.setValueAtTime(0.2, t + 0.12);
+            gain2.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+            osc2.start(t + 0.12);
+            osc2.stop(t + 0.3);
+        }
+
+        // Pick up sound — cheerful plucky harvest sound (HayDay style)
+        function playPickUpSound() {
+            if (!audioCtx) return;
+            const t = audioCtx.currentTime;
+
+            // Quick ascending pluck — two bright notes
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(880, t);
+            osc1.frequency.setValueAtTime(1175, t + 0.06);
+            gain1.gain.setValueAtTime(0.3, t);
+            gain1.gain.exponentialRampToValueAtTime(0.15, t + 0.05);
+            gain1.gain.setValueAtTime(0.25, t + 0.06);
+            gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.14);
+            osc1.start(t);
+            osc1.stop(t + 0.14);
+
+            // Sparkle overtone
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1760, t);
+            osc2.frequency.setValueAtTime(2350, t + 0.06);
+            gain2.gain.setValueAtTime(0.1, t);
+            gain2.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
+            osc2.start(t);
+            osc2.stop(t + 0.12);
+        }
+
+        // Wrong layer sound — soft gentle "oops" nudge
+        function playWrongSound() {
+            if (!audioCtx) return;
+            const t = audioCtx.currentTime;
+
+            // Soft descending slide — like a gentle "whooop" down
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, t);
+            osc.frequency.exponentialRampToValueAtTime(340, t + 0.2);
+            gain.gain.setValueAtTime(0.15, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+            osc.start(t);
+            osc.stop(t + 0.25);
+
+            // Airy breath — soft filtered noise like a little sigh
+            const bufferSize = audioCtx.sampleRate * 0.12;
+            const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+            }
+            const noise = audioCtx.createBufferSource();
+            const nGain = audioCtx.createGain();
+            const nFilter = audioCtx.createBiquadFilter();
+            noise.buffer = buf;
+            noise.connect(nFilter);
+            nFilter.connect(nGain);
+            nGain.connect(audioCtx.destination);
+            nFilter.type = 'lowpass';
+            nFilter.frequency.value = 800;
+            nGain.gain.setValueAtTime(0.06, t);
+            nGain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+            noise.start(t);
+            noise.stop(t + 0.15);
+        }
+
+        // Correct stack sound — satisfying bright chime snap
+        function playCorrectSound() {
+            if (!audioCtx) return;
+            const t = audioCtx.currentTime;
+
+            // Bright ascending chime
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(523, t);
+            osc1.frequency.setValueAtTime(659, t + 0.08);
+            osc1.frequency.setValueAtTime(784, t + 0.16);
+            gain1.gain.setValueAtTime(0.3, t);
+            gain1.gain.linearRampToValueAtTime(0.25, t + 0.16);
+            gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+            osc1.start(t);
+            osc1.stop(t + 0.4);
+
+            // Shimmer overtone
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1047, t + 0.08);
+            osc2.frequency.setValueAtTime(1568, t + 0.16);
+            gain2.gain.setValueAtTime(0.1, t + 0.08);
+            gain2.gain.exponentialRampToValueAtTime(0.01, t + 0.35);
+            osc2.start(t + 0.08);
+            osc2.stop(t + 0.35);
+
+            // Snap click
+            const bufferSize = audioCtx.sampleRate * 0.02;
+            const clickBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = clickBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 8);
+            }
+            const click = audioCtx.createBufferSource();
+            const clickGain = audioCtx.createGain();
+            const clickFilter = audioCtx.createBiquadFilter();
+            click.buffer = clickBuffer;
+            click.connect(clickFilter);
+            clickFilter.connect(clickGain);
+            clickGain.connect(audioCtx.destination);
+            clickFilter.type = 'highpass';
+            clickFilter.frequency.value = 3000;
+            clickGain.gain.setValueAtTime(0.15, t);
+            click.start(t);
+            click.stop(t + 0.03);
+        }
+
+        // Play blob sound when plate lands, enable pieces after zoom finishes
+        document.querySelector('.plate').addEventListener('animationend', function(e) {
+            if (e.animationName === 'plateFall') {
+                playBlobSound();
+            }
+            if (e.animationName === 'plateZoom') {
+                gameReady = true;
+                document.querySelectorAll('.cake-piece').forEach(function(p) {
+                    p.style.pointerEvents = '';
+                });
+            }
+        });
+
+        // Hide plate initially (before tap)
+        document.querySelector('.plate').style.opacity = '0';
+
+        // Disable dragging on all pieces until plate lands
+        let gameReady = false;
+        document.querySelectorAll('.cake-piece').forEach(function(p) {
+            p.style.pointerEvents = 'none';
+        });
+
+        // Tap to start — tap anywhere on the prompt area
+        document.getElementById('tapStart').addEventListener('click', function() {
+            // Unlock audio on user gesture
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioCtx.resume();
+
+            // Hide the tap prompt
+            this.classList.add('hidden');
+
+            // Show instruction
+            document.getElementById('instruction').style.opacity = '1';
+
+            // Show plate and start falling animation
+            document.querySelector('.plate').style.opacity = '1';
+            document.querySelector('.plate').classList.add('animate');
+        });
+
+        // Game state
+        let currentStep = 0;
+        const stackOrder = ['layer1', 'layer2', 'layer3', 'layer4'];
+        const stackedLayers = [];
+
+        // Touch and mouse event handling
+        let activeElement = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        // Stack positions — computed dynamically so they adapt
+        // to orientation changes and different screen sizes
+        function getStackPositions() {
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight * 0.57;
+            // Per-layer horizontal nudge to align visual centers
+            const xNudge = [5, 12, 20, 10]; // [purple base, cream, sprinkle, blueberry]
+            // Step between layer centers, scales with viewport height
+            const step = Math.min(35, window.innerHeight * 0.09);
+            // Base offset: layer 1 sits slightly above plate center
+            const base = Math.min(5, window.innerHeight * 0.013);
+            return [
+                { x: cx + xNudge[0], y: cy - base },              // Purple base — on plate
+                { x: cx + xNudge[1], y: cy - base - step - 8 },    // Cream layer
+                { x: cx + xNudge[2], y: cy - base - step * 2 },    // Sprinkle layer
+                { x: cx + xNudge[3], y: cy - base - step * 3 }     // Blueberry
+            ];
+        }
+
+        // Initialize drag events for all pieces
+        document.querySelectorAll('.cake-piece').forEach(piece => {
+            piece.addEventListener('mousedown', startDrag);
+            piece.addEventListener('touchstart', startDrag);
+        });
+
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag);
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            if (this.classList.contains('placed')) return;
+
+            activeElement = this;
+            const rect = this.getBoundingClientRect();
+
+            if (e.type === 'mousedown') {
+                offsetX = e.clientX - rect.left - rect.width / 2;
+                offsetY = e.clientY - rect.top - rect.height / 2;
+            } else {
+                offsetX = e.touches[0].clientX - rect.left - rect.width / 2;
+                offsetY = e.touches[0].clientY - rect.top - rect.height / 2;
+            }
+
+            playPickUpSound();
+            activeElement.style.zIndex = 100;
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!activeElement) return;
+
+            let clientX, clientY;
+            if (e.type === 'mousemove') {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            } else {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+
+            const x = clientX - offsetX;
+            const y = clientY - offsetY;
+
+            activeElement.style.left = x + 'px';
+            activeElement.style.top = y + 'px';
+            activeElement.style.transform = 'translate(-50%, -50%)';
+
+            e.preventDefault();
+        }
+
+        function endDrag(e) {
+            if (!activeElement) return;
+
+            checkIfStacked();
+
+            if (!activeElement.classList.contains('placed')) {
+                snapBackToInitial(activeElement);
+            }
+
+            activeElement.style.zIndex = 5;
+            activeElement = null;
+        }
+
+        // Animate piece back to its CSS-defined starting position (FLIP technique)
+        function snapBackToInitial(el) {
+            var fromRect = el.getBoundingClientRect();
+
+            // Remove inline styles so CSS positioning takes effect
+            el.style.left = '';
+            el.style.top = '';
+            el.style.transform = '';
+            el.style.transition = 'none';
+
+            // Measure where CSS puts the element
+            var toRect = el.getBoundingClientRect();
+
+            // Temporarily offset by the difference so it appears unmoved
+            var dx = fromRect.left - toRect.left;
+            var dy = fromRect.top - toRect.top;
+            el.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+            el.offsetHeight; // force reflow
+
+            // Animate transform back to zero (CSS position)
+            el.style.transition = 'transform 0.3s ease';
+            el.style.transform = '';
+
+            // Clean up inline transition after animation
+            setTimeout(function() { el.style.transition = ''; }, 350);
+        }
+
+        function checkIfStacked() {
+            const pieceRect = activeElement.getBoundingClientRect();
+            const stackZone = document.getElementById('stackZone').getBoundingClientRect();
+
+            // Check if piece is in stacking zone
+            const inZone = !(pieceRect.right < stackZone.left ||
+                           pieceRect.left > stackZone.right ||
+                           pieceRect.bottom < stackZone.top ||
+                           pieceRect.top > stackZone.bottom);
+
+            // Check if it's the correct piece in sequence
+            const pieceId = activeElement.id;
+            const isCorrectPiece = pieceId === stackOrder[currentStep];
+
+            if (inZone && isCorrectPiece) {
+                // Snap to position
+                snapToStack();
+            } else if (inZone && !isCorrectPiece) {
+                // Wrong layer attempted
+                playWrongSound();
+            }
+        }
+
+        function snapToStack() {
+            const positions = getStackPositions();
+            const position = positions[currentStep];
+            activeElement.style.left = position.x + 'px';
+            activeElement.style.top = position.y + 'px';
+            activeElement.style.transform = 'translate(-50%, -50%)';
+            activeElement.classList.add('placed');
+            playCorrectSound();
+
+            stackedLayers.push(activeElement.id);
+            currentStep++;
+
+            // Check if cake is complete
+            if (currentStep === stackOrder.length) {
+                setTimeout(() => {
+                    document.getElementById('fadeToBlack').classList.add('active');
+                }, 1000);
+            }
+        }
+
+        // Reposition placed layers on resize / orientation change
+        window.addEventListener('resize', () => {
+            const positions = getStackPositions();
+            stackedLayers.forEach((layerId, index) => {
+                const layer = document.getElementById(layerId);
+                const position = positions[index];
+                layer.style.left = position.x + 'px';
+                layer.style.top = position.y + 'px';
+            });
+        });
+    </script>
+</body>
+</html>
